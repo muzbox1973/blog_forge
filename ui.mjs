@@ -2,7 +2,7 @@ export function esc(x){return String(x).replaceAll('&','&amp;').replaceAll('<','
 export function markdown(x){return esc(x).split('\n').map(l=>{let t=l.startsWith('### ')?'h3':l.startsWith('## ')?'h2':'p';return '<'+t+'>'+l.replace(/^#{2,3} /,'').replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')+'</'+t+'>'}).join('')}
 export function layout(title,body,s,meta){return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>${meta}<style>
 *{box-sizing:border-box}body{--accent:#146254;--bg:#eff4ed;background:var(--bg);color:#202d2c;font:16px/1.8 system-ui,sans-serif;margin:0;overflow-wrap:anywhere}body.ink{--accent:#353e9a;--bg:#eff1fc}body.clay{--accent:#983c22;--bg:#fbefe4}main{max-width:900px;margin:auto;padding:4vw 5vw 10vh}h1{font-size:clamp(32px,5vw,56px);line-height:1.25;letter-spacing:-.05em}h2{line-height:1.4}small,b,a{color:var(--accent)}small,b{letter-spacing:.08em;font-weight:700}a{text-decoration:none}a:hover{text-decoration:underline}article,section{background:#fff;border-radius:20px;padding:clamp(16px,4vw,36px);margin:18px 0}hr{margin:32px 0;border:0;border-top:1px solid #becdc6}
-input,textarea,select,button{font:inherit;padding:10px 14px;border-radius:10px;border:1px solid #cbd5cf;width:100%;margin:5px 0 14px;background:white;color:inherit}button{cursor:pointer;width:auto;background:var(--accent);color:white;border:0;margin:5px 4px 5px 0}button.alt{background:var(--bg);color:var(--accent)}button:disabled{opacity:.5}textarea{resize:vertical}nav{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}summary{cursor:pointer;font-weight:bold}pre{white-space:pre-wrap;font:inherit}#msg:not(:empty){background:#243c38;color:white;padding:12px;position:sticky;top:8px;border-radius:10px;z-index:1}label{display:block;margin-top:12px}p{white-space:pre-wrap}footer{max-width:900px;margin:0 auto;padding:24px 5vw 40px;border-top:1px solid #becdc6;font-size:14px;color:#5b6b67;text-align:center}footer b{letter-spacing:0}ol{padding-left:1.4em}li{margin:8px 0}li p{white-space:normal}
+input,textarea,select,button{font:inherit;padding:10px 14px;border-radius:10px;border:1px solid #cbd5cf;width:100%;margin:5px 0 14px;background:white;color:inherit}button{cursor:pointer;width:auto;background:var(--accent);color:white;border:0;margin:5px 4px 5px 0}button.alt{background:var(--bg);color:var(--accent)}button:disabled{opacity:.5}textarea{resize:vertical}nav{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}summary{cursor:pointer;font-weight:bold}pre{white-space:pre-wrap;font:inherit}#msg:not(:empty){background:#243c38;color:white;padding:12px;position:sticky;top:8px;border-radius:10px;z-index:1}label{display:block;margin-top:12px}p{white-space:pre-wrap}.note{background:#eef5f0;border-left:4px solid var(--accent);padding:12px 16px;border-radius:8px;white-space:normal}footer{max-width:900px;margin:0 auto;padding:24px 5vw 40px;border-top:1px solid #becdc6;font-size:14px;color:#5b6b67;text-align:center}footer b{letter-spacing:0}ol{padding-left:1.4em}li{margin:8px 0}li p{white-space:normal}
 </style></head><body class="${esc(s.theme||'forest')}"><main>${body}</main><footer>Developed by <b>GPT PARK</b> · <a href="https://www.youtube.com/@AIFACT-GPTPARK" target="_blank" rel="noopener">YouTube</a> · <a href="https://gptparkai.com/" target="_blank" rel="noopener">gptparkai.com</a></footer></body></html>`}
 function client(){
  const $=id=>document.getElementById(id),v=id=>$(id).value.trim()
@@ -38,7 +38,8 @@ function client(){
  for(const p of state.posts){let item=document.createElement('button');item.className='alt';item.textContent=(p.live?'공개 · ':'초안 · ')+p.title;item.onclick=()=>edit(p);$('posts').append(item)}
  if(!id)id=crypto.randomUUID()
  }
- click('enter',async()=>{await api('login',{key:v('key')});$('key').value='';await load()})
+ click('enter',async()=>{if(!v('key'))throw Error('관리 키를 붙여 넣어 주세요. 키 위치는 아래 "관리 키는 어디에 있나요?"를 누르면 보입니다.');await api('login',{key:v('key')});$('key').value='';await load()})
+ $('key').onkeydown=e=>{if(e.key==='Enter')$('enter').click()}
  click('exit',async()=>{await api('logout');dirty=false;location.reload()})
  click('revoke',async()=>{if(confirm('이 브라우저를 포함해 모든 기기의 로그인을 끊을까요?')){await api('revoke');dirty=false;location.reload()}})
  click('setup',async()=>{await api('site',{name:v('name'),about:v('about'),theme:v('theme')});await load();say('설정을 저장했습니다.')})
@@ -62,16 +63,39 @@ function client(){
  click('apply',()=>{if($('out').textContent){$('body').value+='\n'+$('out').textContent;dirty=true;check()}})
  click('backup',async()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(await api('state'),null,2)],{type:'application/json'}));a.download='blogforge-'+Date.now()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)})
  for(const k of ['restore','undo'])click(k,async()=>{if(confirm('현재 설정과 글 전체를 바꿉니다. 백업을 받으셨나요?')){await api(k,k==='restore'?JSON.parse(await $('file').files[0].text()):{});dirty=false;location.reload()}})
- load().catch(e=>{if(!e.message.includes('로그인'))say(e.message)})
+ const once=new URLSearchParams(location.hash.slice(1)).get('once')
+ if(once)history.replaceState(null,'',location.pathname)
+ ;(once?api('login',{once}).catch(()=>say('자동 로그인에 실패했습니다. exe 검은 창의 자동 로그인 주소를 다시 열거나 관리 키를 붙여 넣어 주세요.')):Promise.resolve()).then(load).catch(e=>{if(!e.message.includes('로그인'))say(e.message)})
 }
 export const admin={js:[esc,markdown].join('\n')+'\n;('+client+')()',page:`
 <nav><b>◩ BLOGFORGE</b><a href="/" target="_blank" rel="noopener">블로그 보기 ↗</a></nav><div role="status" id="msg"></div>
-<section id="login"><small>01 / OWNER</small><h1>내 블로그 관리실</h1><label>관리 키 (ADMIN_KEY)<input type="password" id="key"></label><p>내 PC: exe 검은 창 또는 admin.secret 파일의 키 · Cloudflare: 배포할 때 넣은 키</p><button id="enter">관리실 열기 →</button></section>
+<section id="login"><small>01 / OWNER</small><h1>내 블로그 관리실</h1><p class="note"><b>BLOGFORGE.exe로 실행했다면 키를 입력할 필요가 없습니다.</b> 자동으로 로그인됩니다. 이 화면이 계속 보이면 exe 검은 창의 <b>자동 로그인 주소</b>를 Ctrl+클릭하세요.</p><label>관리 키 붙여 넣기<input type="password" id="key" placeholder="64자리 영문·숫자 키를 Ctrl+V로 붙여 넣기" autocomplete="current-password"></label><button id="enter">관리실 열기 →</button><details><summary>🔑 관리 키는 어디에 있나요?</summary><ol><li><b>내 PC(exe)</b>: 검은 창의 "관리 키 :" 뒤 글자, 또는 exe 옆 <code>admin.secret</code> 파일을 메모장으로 열면 보이는 글자</li><li><b>Cloudflare에 배포했다면</b>: 배포할 때 ADMIN_KEY 칸에 넣은 키 (Start.html에서 만들어 보관한 키)</li></ol></details></section>
+
+<details id="settings" hidden><summary>사이트 설정</summary><section><small>02 / IDENTITY</small><label>블로그 이름<input id="name" maxlength="60"></label><label>소개 · 독자 · 목표<textarea id="about" maxlength="200"></textarea></label><label>03 / 테마<select id="theme"><option value="forest">숲 · 그린</option><option value="ink">잉크 · 블루</option><option value="clay">흙 · 테라코타</option></select></label><button id="setup">설정 저장 후 시작 →</button></section></details>
 <details id="guide" open><summary>📘 처음이라면 여기부터 · 단계별 사용 안내</summary>
+<section><small>0 / 시작 전 준비 (미리 해 둘 것)</small>
+<p><b>A. 내 PC에서 쓰기만 할 때</b></p><ol>
+<li><b>64비트 Windows 10 또는 11</b> PC. 다른 프로그램 설치는 필요 없습니다.</li>
+<li><b>BLOGFORGE.exe를 둘 빈 폴더</b> (예: 바탕화면에 만든 "내블로그" 폴더). 다운로드 폴더나 OneDrive 동기화 폴더는 피하세요. 이 폴더에 글과 키가 저장됩니다.</li>
+<li><b>새로 설치한 Windows 11</b>이라면 exe가 경고 없이 막힐 수 있습니다. <b>Windows 보안 → 앱 및 브라우저 컨트롤 → 스마트 앱 컨트롤</b>을 끄면 실행됩니다(한 번 끄면 Windows를 다시 설치하기 전에는 다시 켤 수 없습니다).</li>
+<li><b>블로그 이름, 한 줄 소개(누구를 위한 블로그인지), 첫 글 주제</b>를 미리 정해 두면 바로 시작할 수 있습니다.</li>
+</ol>
+<p><b>B. 인터넷에 공개할 때 (추가 준비)</b></p><ol>
+<li><b>이메일 주소</b> 1개 (계정 가입과 인증용)</li>
+<li><b>GitHub 계정</b>: github.com 에서 무료 가입하고 이메일 인증까지 마칩니다.</li>
+<li><b>Cloudflare 계정</b>: dash.cloudflare.com 에서 무료 가입하고 이메일 인증까지 마칩니다. 처음 배포할 때 <code>workers.dev</code> 하위 주소 이름을 정하라고 나올 수 있으니 원하는 영문 이름을 생각해 두세요.</li>
+<li><b>키를 보관할 곳</b>: 비밀번호 관리자나 나만 보는 안전한 메모. 관리 키를 잃어버리면 관리실에 들어갈 수 없습니다.</li>
+<li>(선택) <b>내 도메인</b>을 쓰려면 도메인을 미리 구입해 두세요. 없으면 무료 workers.dev 주소를 씁니다.</li>
+</ol>
+<p><b>C. AI 기능을 쓸 때 (선택)</b></p><ol>
+<li><b>OpenAI API 키</b>: platform.openai.com 에서 가입 → 결제 수단 등록·크레딧 충전 → API Keys에서 키 발급. ChatGPT 유료 구독과는 별개입니다.</li>
+<li>같은 곳의 <b>사용 한도(Limits)</b>에서 월 사용 금액 상한을 설정해 두세요.</li>
+</ol>
+<p><b>D. 백업 보관 장소</b>: 백업 파일(JSON)을 둘 USB나 클라우드 폴더를 정해 두세요.</p></section>
 <section><small>A / 내 PC에서 체험하기 (BLOGFORGE.exe)</small><ol>
 <li><b>BLOGFORGE.exe를 빈 폴더에 넣고 더블클릭</b>합니다. 파란색 "Windows의 PC 보호" 창이 뜨면 <b>추가 정보 → 실행</b>을 누릅니다.</li>
 <li>검은 창이 열리고 이 관리실이 브라우저에 자동으로 뜹니다. 검은 창이 블로그 서버이므로 <b>쓰는 동안 닫지 마세요</b>.</li>
-<li>검은 창의 <b>관리 키</b>(64자리 영문·숫자)를 복사해 위쪽 관리 키 칸에 붙여 넣고 <b>관리실 열기</b>를 누릅니다. 같은 키가 exe 옆 <code>admin.secret</code> 파일에도 있습니다.</li>
+<li>키를 입력할 필요 없이 <b>자동으로 로그인</b>됩니다. 로그인 화면이 보이면 검은 창의 <b>자동 로그인 주소</b>를 Ctrl+클릭하세요.</li>
 <li><b>사이트 설정</b>에서 블로그 이름, 소개, 테마를 고르고 <b>설정 저장 후 시작</b>을 누릅니다.</li>
 <li>끝낼 때는 검은 창을 닫습니다. 다시 실행하면 글이 그대로 남아 있습니다(<code>private.sqlite</code>). 이 두 파일은 남에게 주지 마세요.</li>
 </ol></section>
@@ -91,7 +115,6 @@ export const admin={js:[esc,markdown].join('\n')+'\n;('+client+')()',page:`
 <li><b>AI 작업실</b>은 OpenAI API 키가 있어야 합니다. Cloudflare에서는 Worker Secret에 <code>OPENAI_API_KEY</code>를 추가하고, 내 PC에서는 PowerShell에서 <code>$env:OPENAI_API_KEY="키"; .\\BLOGFORGE.exe</code>로 실행합니다. 하루 20회까지 쓸 수 있고, 결과는 사실을 확인한 뒤 <b>결과를 본문 끝에 추가</b>합니다.</li>
 <li>공용 PC라면 다 쓴 뒤 <b>로그아웃</b>합니다. 로그인이 새어 나간 것 같으면 <b>모든 기기에서 로그아웃</b>을 누릅니다.</li>
 </ol></section></details>
-<details id="settings" hidden><summary>사이트 설정</summary><section><small>02 / IDENTITY</small><label>블로그 이름<input id="name" maxlength="60"></label><label>소개 · 독자 · 목표<textarea id="about" maxlength="200"></textarea></label><label>03 / 테마<select id="theme"><option value="forest">숲 · 그린</option><option value="ink">잉크 · 블루</option><option value="clay">흙 · 테라코타</option></select></label><button id="setup">설정 저장 후 시작 →</button></section></details>
 <div id="studio" hidden><h1 id="label"></h1><nav><b>내 글</b><button id="new">＋ 새 글</button></nav><div id="posts"></div>
 <section id="editor"><small>EDITOR / 글쓰기</small><label>제목 또는 주제<input id="title" maxlength="120"></label><label>글 주소<input id="slug" placeholder="비워 두면 제목에서 생성 · 한글, 영문 소문자, 숫자, -" maxlength="90"></label><label>검색 설명<input id="desc" maxlength="300"></label>
 <label>본문<textarea id="body" rows="12" placeholder="## 소제목, ### 작은 제목, **강조**" maxlength="60000"></textarea></label><p id="audit"></p>

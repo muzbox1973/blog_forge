@@ -14,7 +14,7 @@ export function db(file=':memory:'){
 export function serve({dir=process.cwd(),port=8787}={}){
  const secret=path.join(dir,'admin.secret')
  if(!fs.existsSync(secret))fs.writeFileSync(secret,randomBytes(32).toString('hex'),{mode:0o600})
- const env={DB:db(path.join(dir,'private.sqlite')),ADMIN_KEY:fs.readFileSync(secret,'utf8').trim(),OPENAI_API_KEY:process.env.OPENAI_API_KEY,AI_MODEL:process.env.AI_MODEL}
+ const env={DB:db(path.join(dir,'private.sqlite')),ADMIN_KEY:fs.readFileSync(secret,'utf8').trim(),OPENAI_API_KEY:process.env.OPENAI_API_KEY,AI_MODEL:process.env.AI_MODEL,LOCAL_LOGIN:randomBytes(24).toString('hex')}
  const host='127.0.0.1:'+port,origin='http://'+host
  const server=createServer(async(r,w)=>{
  try{
@@ -24,9 +24,9 @@ export function serve({dir=process.cwd(),port=8787}={}){
  w.writeHead(resp.status,Object.fromEntries(resp.headers));w.end(Buffer.from(await resp.arrayBuffer()))
  }catch{if(!w.headersSent)w.writeHead(500);w.end()}
  })
- return new Promise((ok,fail)=>{server.once('error',fail);server.listen(port,'127.0.0.1',()=>ok({server,origin,secret,key:env.ADMIN_KEY}))})
+ return new Promise((ok,fail)=>{server.once('error',fail);server.listen(port,'127.0.0.1',()=>ok({server,origin,secret,key:env.ADMIN_KEY,auto:origin+'/admin#once='+env.LOCAL_LOGIN}))})
 }
 // import.meta.main(Node 24.2+) 대신 직접 비교해 구버전 Node에서도 조용히 멈추지 않게 합니다.
 if(import.meta.url&&process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
- serve().then(x=>console.log(x.origin+'/admin   ADMIN_KEY: '+x.secret),x=>{console.error(x.code==='EADDRINUSE'?'8787 포트를 이미 다른 프로그램이 쓰고 있습니다.':x.message);process.exitCode=1})
+ serve().then(x=>console.log('자동 로그인 주소: '+x.auto+'\nADMIN_KEY: '+x.secret),x=>{console.error(x.code==='EADDRINUSE'?'8787 포트를 이미 다른 프로그램이 쓰고 있습니다.':x.message);process.exitCode=1})
 }

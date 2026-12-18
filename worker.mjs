@@ -45,7 +45,9 @@ async function run(req,e){
  const w=Math.floor(Date.now()/LOGIN_WINDOW),k='login:'+(req.headers.get('cf-connecting-ip')||'local')
  const tried=await q('SELECT n FROM limits WHERE k=? AND w=?',k,w).first()
  if(tried&&tried.n>=LOGIN_MAX)return error('로그인 시도가 너무 많습니다. 15분 후 다시 시도하세요.',429)
- if(!same(await hash(b?.key),await hash(key))){
+ // LOCAL_LOGIN: 로컬 실행기(exe)만 넣는 일회 실행용 자동 로그인 토큰. Cloudflare에는 없습니다.
+ const local=typeof e.LOCAL_LOGIN==='string'&&e.LOCAL_LOGIN.length>=32&&typeof b?.once==='string'&&same(await hash(b.once),await hash(e.LOCAL_LOGIN))
+ if(!local&&!same(await hash(b?.key),await hash(key))){
  await e.DB.batch([q('DELETE FROM limits WHERE w<?',w),q('INSERT INTO limits VALUES(?,?,1) ON CONFLICT(k) DO UPDATE SET n=CASE WHEN w=excluded.w THEN n+1 ELSE 1 END,w=excluded.w',k,w)])
  return error('관리 키를 확인하세요.',401)
  }

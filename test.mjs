@@ -62,6 +62,13 @@ assert.equal((await api('revoke')).status,200)
 assert.equal((await api('state')).status,401)
 cookie=(await api('login',{key:e.ADMIN_KEY})).headers.get('set-cookie').split(';')[0]
 assert.equal((await api('state')).status,200)
+// 로컬 자동 로그인 토큰: 설정된 경우에만, 정확한 값일 때만 허용
+const tok='a'.repeat(48),ip2={'cf-connecting-ip':'203.0.113.20'}
+assert.equal((await api('login',{once:tok},origin,ip2)).status,401)
+e.LOCAL_LOGIN=tok
+assert.equal((await api('login',{once:'b'.repeat(48)},origin,ip2)).status,401)
+assert.equal((await api('login',{once:tok},origin,ip2)).status,200)
+delete e.LOCAL_LOGIN
 // 로그인 실패 10회 후 같은 IP는 15분간 429
 const ip={'cf-connecting-ip':'203.0.113.9'}
 for(let i=0;i<10;i++)assert.equal((await api('login',{key:'bad'},origin,ip)).status,401)
@@ -72,4 +79,4 @@ globalThis.fetch=async()=>{throw new DOMException('timeout','TimeoutError')}
 assert.equal((await api('ai',{task:'draft',input:'test'})).status,504)
 globalThis.fetch=async()=>Response.json({choices:[{message:{content:'ok'}}]})
 for(let i=0;i<20;i++)assert.equal((await api('ai',{task:['draft','seo','plan'][i%3],input:'test'})).status,i<19?200:429)
-console.log('PASS: footer credit, auth, hmac, revoke, login limit, public without key, ordering, encoding, slug, desc, cache, origin, drafts, publication, uniqueness, escaping, sitemap, deletion, undo, backup, AI mocks and quota')
+console.log('PASS: local auto-login, footer credit, auth, hmac, revoke, login limit, public without key, ordering, encoding, slug, desc, cache, origin, drafts, publication, uniqueness, escaping, sitemap, deletion, undo, backup, AI mocks and quota')
