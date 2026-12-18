@@ -2,7 +2,7 @@ export function esc(x){return String(x).replaceAll('&','&amp;').replaceAll('<','
 export function markdown(x){return esc(x).split('\n').map(l=>{let t=l.startsWith('### ')?'h3':l.startsWith('## ')?'h2':'p';return '<'+t+'>'+l.replace(/^#{2,3} /,'').replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')+'</'+t+'>'}).join('')}
 export function layout(title,body,s,meta){return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>${meta}<style>
 *{box-sizing:border-box}body{--accent:#146254;--bg:#eff4ed;background:var(--bg);color:#202d2c;font:16px/1.8 system-ui,sans-serif;margin:0;overflow-wrap:anywhere}body.ink{--accent:#353e9a;--bg:#eff1fc}body.clay{--accent:#983c22;--bg:#fbefe4}main{max-width:900px;margin:auto;padding:4vw 5vw 10vh}h1{font-size:clamp(32px,5vw,56px);line-height:1.25;letter-spacing:-.05em}h2{line-height:1.4}small,b,a{color:var(--accent)}small,b{letter-spacing:.08em;font-weight:700}a{text-decoration:none}a:hover{text-decoration:underline}article,section{background:#fff;border-radius:20px;padding:clamp(16px,4vw,36px);margin:18px 0}hr{margin:32px 0;border:0;border-top:1px solid #becdc6}
-input,textarea,select,button{font:inherit;padding:10px 14px;border-radius:10px;border:1px solid #cbd5cf;width:100%;margin:5px 0 14px;background:white;color:inherit}button{cursor:pointer;width:auto;background:var(--accent);color:white;border:0;margin:5px 4px 5px 0}button.alt{background:var(--bg);color:var(--accent)}button:disabled{opacity:.5}textarea{resize:vertical}nav{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}summary{cursor:pointer;font-weight:bold}pre{white-space:pre-wrap;font:inherit}#msg:not(:empty){background:#243c38;color:white;padding:12px;position:sticky;top:8px;border-radius:10px;z-index:1}label{display:block;margin-top:12px}p{white-space:pre-wrap}
+input,textarea,select,button{font:inherit;padding:10px 14px;border-radius:10px;border:1px solid #cbd5cf;width:100%;margin:5px 0 14px;background:white;color:inherit}button{cursor:pointer;width:auto;background:var(--accent);color:white;border:0;margin:5px 4px 5px 0}button.alt{background:var(--bg);color:var(--accent)}button:disabled{opacity:.5}textarea{resize:vertical}nav{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}summary{cursor:pointer;font-weight:bold}pre{white-space:pre-wrap;font:inherit}#msg:not(:empty){background:#243c38;color:white;padding:12px;position:sticky;top:8px;border-radius:10px;z-index:1}label{display:block;margin-top:12px}p{white-space:pre-wrap}ol{padding-left:1.4em}li{margin:8px 0}li p{white-space:normal}
 </style></head><body class="${esc(s.theme||'forest')}"><main>${body}</main></body></html>`}
 function client(){
  const $=id=>document.getElementById(id),v=id=>$(id).value.trim()
@@ -27,6 +27,7 @@ function client(){
  state=await api('state')
  $('login').hidden=true;$('settings').hidden=false;$('studio').hidden=!state.site
  $('settings').open=!state.site
+ $('guide').open=!state.site
  if(!state.site)return
  document.body.className=state.site.theme
  for(const k in state.site)$(k).value=state.site[k]
@@ -65,7 +66,31 @@ function client(){
 }
 export const admin={js:[esc,markdown].join('\n')+'\n;('+client+')()',page:`
 <nav><b>◩ BLOGFORGE</b><a href="/" target="_blank" rel="noopener">블로그 보기 ↗</a></nav><div role="status" id="msg"></div>
-<section id="login"><small>01 / OWNER</small><h1>내 블로그 관리실</h1><label>배포할 때 등록한 ADMIN_KEY<input type="password" id="key"></label><button id="enter">관리실 열기 →</button></section>
+<section id="login"><small>01 / OWNER</small><h1>내 블로그 관리실</h1><label>관리 키 (ADMIN_KEY)<input type="password" id="key"></label><p>내 PC: exe 검은 창 또는 admin.secret 파일의 키 · Cloudflare: 배포할 때 넣은 키</p><button id="enter">관리실 열기 →</button></section>
+<details id="guide" open><summary>📘 처음이라면 여기부터 · 단계별 사용 안내</summary>
+<section><small>A / 내 PC에서 체험하기 (BLOGFORGE.exe)</small><ol>
+<li><b>BLOGFORGE.exe를 빈 폴더에 넣고 더블클릭</b>합니다. 파란색 "Windows의 PC 보호" 창이 뜨면 <b>추가 정보 → 실행</b>을 누릅니다.</li>
+<li>검은 창이 열리고 이 관리실이 브라우저에 자동으로 뜹니다. 검은 창이 블로그 서버이므로 <b>쓰는 동안 닫지 마세요</b>.</li>
+<li>검은 창의 <b>관리 키</b>(64자리 영문·숫자)를 복사해 위쪽 관리 키 칸에 붙여 넣고 <b>관리실 열기</b>를 누릅니다. 같은 키가 exe 옆 <code>admin.secret</code> 파일에도 있습니다.</li>
+<li><b>사이트 설정</b>에서 블로그 이름, 소개, 테마를 고르고 <b>설정 저장 후 시작</b>을 누릅니다.</li>
+<li>끝낼 때는 검은 창을 닫습니다. 다시 실행하면 글이 그대로 남아 있습니다(<code>private.sqlite</code>). 이 두 파일은 남에게 주지 마세요.</li>
+</ol></section>
+<section><small>B / 인터넷에 공개하기 (Cloudflare 배포)</small><ol>
+<li><b>Cloudflare</b>(무료 플랜)와 <b>GitHub</b> 계정을 만듭니다.</li>
+<li><b>Start.html</b>을 열면 공개용 관리 키가 자동으로 만들어집니다. <b>키 복사</b>를 눌러 비밀번호 관리자 등 안전한 곳에 보관합니다. 내 PC의 admin.secret 키와는 다른 키입니다.</li>
+<li>Start.html의 <b>Cloudflare 배포 화면 열기</b>를 누르고 Cloudflare·GitHub 연결을 승인합니다.</li>
+<li>프로젝트 이름과 새 D1 데이터베이스 이름을 확인하고, <b>ADMIN_KEY</b> 칸에 2번의 키를 붙여 넣은 뒤 배포합니다. 칸이 안 보이면 배포 후 Worker → <b>설정 → Variables and Secrets</b>에서 ADMIN_KEY를 <b>Secret</b>으로 추가합니다.</li>
+<li>배포가 끝나면 <code>https://이름.계정.workers.dev</code> 같은 주소가 생깁니다. 뒤에 <code>/admin</code>을 붙여 열고 키로 로그인합니다.</li>
+<li>503 오류가 나오면 DB 바인딩 이름이 <code>DB</code>인지, ADMIN_KEY가 32자 이상인지 확인합니다.</li>
+</ol></section>
+<section><small>C / 글쓰기 · 백업 · AI</small><ol>
+<li><b>＋ 새 글</b>을 누르고 제목, 글 주소(비우면 제목으로 자동 생성), 검색 설명, 본문을 씁니다. 본문 줄 앞에 <code>## </code>를 붙이면 소제목, <code>**글자**</code>는 굵게 표시됩니다.</li>
+<li><b>미리보기</b>로 확인합니다. <b>초안 저장</b>은 나만 보이고, <b>공개 발행</b>을 누르면 <code>/p/글주소</code>로 공개됩니다. 방문자 화면 반영까지 최대 1분 걸릴 수 있습니다.</li>
+<li>내 글 목록에서 글을 눌러 수정하거나 삭제합니다. 실수했다면 <b>백업 및 복구 → 직전 글 작업 되돌리기</b>를 누릅니다.</li>
+<li>중요한 작업 전에는 <b>JSON 다운로드</b>로 백업 파일을 받아 둡니다. 다른 곳으로 옮길 때는 새 설치에서 사이트 설정을 마친 뒤 <b>파일로 전체 복원</b>을 누릅니다. 기존 글은 모두 백업 내용으로 바뀝니다.</li>
+<li><b>AI 작업실</b>은 OpenAI API 키가 있어야 합니다. Cloudflare에서는 Worker Secret에 <code>OPENAI_API_KEY</code>를 추가하고, 내 PC에서는 PowerShell에서 <code>$env:OPENAI_API_KEY="키"; .\\BLOGFORGE.exe</code>로 실행합니다. 하루 20회까지 쓸 수 있고, 결과는 사실을 확인한 뒤 <b>결과를 본문 끝에 추가</b>합니다.</li>
+<li>공용 PC라면 다 쓴 뒤 <b>로그아웃</b>합니다. 로그인이 새어 나간 것 같으면 <b>모든 기기에서 로그아웃</b>을 누릅니다.</li>
+</ol></section></details>
 <details id="settings" hidden><summary>사이트 설정</summary><section><small>02 / IDENTITY</small><label>블로그 이름<input id="name" maxlength="60"></label><label>소개 · 독자 · 목표<textarea id="about" maxlength="200"></textarea></label><label>03 / 테마<select id="theme"><option value="forest">숲 · 그린</option><option value="ink">잉크 · 블루</option><option value="clay">흙 · 테라코타</option></select></label><button id="setup">설정 저장 후 시작 →</button></section></details>
 <div id="studio" hidden><h1 id="label"></h1><nav><b>내 글</b><button id="new">＋ 새 글</button></nav><div id="posts"></div>
 <section id="editor"><small>EDITOR / 글쓰기</small><label>제목 또는 주제<input id="title" maxlength="120"></label><label>글 주소<input id="slug" placeholder="비워 두면 제목에서 생성 · 한글, 영문 소문자, 숫자, -" maxlength="90"></label><label>검색 설명<input id="desc" maxlength="300"></label>
