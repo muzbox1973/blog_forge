@@ -6,7 +6,8 @@ let sea=false;try{sea=require('node:sea').isSea()}catch{}
 const dir=sea?path.dirname(process.execPath):process.cwd()
 const port=Number(process.env.BLOGFORGE_PORT)||8787
 const hold=code=>{console.log('\n창을 닫거나 Enter를 누르면 종료합니다.');process.stdin.resume();process.stdin.once('data',()=>process.exit(code))}
-console.log('BLOGFORGE 1.0 RC2 로컬 실행기\n')
+console.log('BLOGFORGE 1.0 RC2 로컬 실행기')
+console.log('Developed by GPT PARK · https://www.youtube.com/@AIFACT-GPTPARK · https://gptparkai.com/\n')
 require('./local.mjs').serve({dir,port}).then(x=>{
  console.log('관리실 주소 : '+x.origin+'/admin')
  console.log('관리 키     : '+x.key)

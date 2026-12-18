@@ -35,6 +35,7 @@ assert.equal((await worker.fetch(new Request(origin+'/p/hello'),nokey)).status,2
 assert.equal((await api('state',{},origin,{},nokey)).status,503)
 // 잘못된 URL 인코딩은 404, 공개 페이지는 짧게 캐시
 assert.equal((await get('/p/%E0%A4%A')).status,404)
+for(const x of [await (await get('/')).text(),await (await get('/admin')).text()])assert(x.includes('Developed by <b>GPT PARK</b>')&&x.includes('https://www.youtube.com/@AIFACT-GPTPARK')&&x.includes('https://gptparkai.com/'))
 assert.match((await get('/')).headers.get('cache-control'),/max-age=60/)
 // 기호만 있는 주소 거부
 assert.equal((await api('save',{...p,id:crypto.randomUUID(),slug:'-'})).status,400)
@@ -71,4 +72,4 @@ globalThis.fetch=async()=>{throw new DOMException('timeout','TimeoutError')}
 assert.equal((await api('ai',{task:'draft',input:'test'})).status,504)
 globalThis.fetch=async()=>Response.json({choices:[{message:{content:'ok'}}]})
 for(let i=0;i<20;i++)assert.equal((await api('ai',{task:['draft','seo','plan'][i%3],input:'test'})).status,i<19?200:429)
-console.log('PASS: auth, hmac, revoke, login limit, public without key, ordering, encoding, slug, desc, cache, origin, drafts, publication, uniqueness, escaping, sitemap, deletion, undo, backup, AI mocks and quota')
+console.log('PASS: footer credit, auth, hmac, revoke, login limit, public without key, ordering, encoding, slug, desc, cache, origin, drafts, publication, uniqueness, escaping, sitemap, deletion, undo, backup, AI mocks and quota')
