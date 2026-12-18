@@ -1,0 +1,1 @@
+{"name":"blogforge","private":true,"version":"1.0.0-rc.2","scripts":{"start":"node local.mjs","test":"node test.mjs","deploy":"wrangler deploy","build:exe":"node build-exe.mjs"},"devDependencies":{"wrangler":"4.176.0"}}

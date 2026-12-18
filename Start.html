@@ -1,0 +1,17 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BLOGFORGE · 설치 안내</title><style>
+body{background:#edf2ea;color:#193b33;font:16px/1.8 system-ui;margin:6vh auto;padding:0 5%;max-width:820px}header{background:#123e35;color:#ebf4d4;padding:6%;border-radius:26px}b{letter-spacing:.14em}h1{font-size:clamp(32px,5vw,54px);line-height:1.25;letter-spacing:-.05em}section{background:white;border-radius:22px;padding:5%;margin:18px 0}h2{margin:0 0 10px}input,button,a{box-sizing:border-box;font:inherit;padding:10px;border-radius:9px;border:1px solid #b4c6be;max-width:100%}input{width:100%;margin:10px 0}a,button{color:white;background:#146254;cursor:pointer;text-decoration:none;display:inline-block}a:not([href]){background:#657671;cursor:default}small{display:block;margin-top:12px}code{color:#784027}summary{cursor:pointer}</style>
+<header><b>◩ BLOGFORGE　/　01 — 03</b><h1>내 계정에서 시작하는<br>나만의 블로그</h1>Cloudflare · GitHub · 개인 AI 키 선택</header>
+<section><h2>01　관리 키 준비</h2>키는 이 브라우저에서만 생성됩니다. 비밀번호 관리자에 저장하세요. 페이지를 닫으면 사라집니다.<input id="key" readonly type="password" aria-label="관리 키"><button id="copy">키 복사</button> <button id="show">보기 / 숨기기</button><small id="status"></small></section>
+<section><h2>02　내 계정에 배포</h2><label>배포자가 제공한 공개 GitHub 저장소 주소<input id="repo" placeholder="https://github.com/owner/blogforge"></label>
+<a id="deploy" target="_blank" rel="noopener noreferrer">Cloudflare 배포 화면 열기 ↗</a>
+<p>신뢰하는 저장소인지 확인한 뒤 계정을 연결하세요. 새 프로젝트 이름과 새 D1 데이터베이스를 확인하고 ADMIN_KEY에 위 키를 붙여 넣으세요. 저장소나 공개 변수에는 넣지 마세요.</p>
+<details><summary>키 입력란이 없다면</summary>배포 후 Worker 설정의 Variables and Secrets에서 ADMIN_KEY를 Secret 유형으로 저장하고 다시 배포하세요. DB 바인딩 이름은 DB입니다.</details></section>
+<section><h2>03　첫 글 발행</h2>생성된 Worker 주소 뒤에 <code>/admin</code>을 붙여 방문하세요. 관리 키로 로그인하고 블로그 이름과 테마를 저장하세요. 글을 작성하고 미리보기 후 공개 발행을 누르세요. AI 기능은 OPENAI_API_KEY를 Worker Secret으로 추가한 뒤 이용할 수 있습니다.</section>
+<script>
+const el=id=>document.getElementById(id)
+el('key').value=Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('')
+el('copy').onclick=async()=>{try{await navigator.clipboard.writeText(el('key').value);el('status').textContent='복사했습니다. 안전한 곳에 보관하세요.'}catch{el('key').type='text';el('key').select();el('status').textContent='선택된 키를 직접 복사하세요.'}}
+el('show').onclick=()=>el('key').type=el('key').type==='text'?'password':'text'
+el('repo').oninput=()=>{const v=el('repo').value.trim().replace(/\/$/,'');if(/^https:\/\/github\.com\/[\w-]+\/[\w.-]+$/.test(v))el('deploy').href='https://deploy.workers.cloudflare.com/?url='+encodeURIComponent(v);else el('deploy').removeAttribute('href')}
+el('repo').value=new URLSearchParams(location.search).get('repo')||'';el('repo').oninput()
+</script></html>

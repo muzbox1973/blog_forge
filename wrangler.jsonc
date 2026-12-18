@@ -1,0 +1,8 @@
+{
+ "name":"blogforge",
+ "main":"worker.mjs",
+ "compatibility_date":"2025-09-01",
+ "workers_dev":true,
+ // database_id는 예시 값입니다. 배포 버튼이 자동 치환하지 못하면 `wrangler d1 create`로 만든 실제 ID로 바꾸세요.
+ "d1_databases":[{"binding":"DB","database_name":"blogforge-data","database_id":"blogforge-data"}]
+}

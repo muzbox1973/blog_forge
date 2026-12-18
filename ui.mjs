@@ -1,0 +1,75 @@
+export function esc(x){return String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')}
+export function markdown(x){return esc(x).split('\n').map(l=>{let t=l.startsWith('### ')?'h3':l.startsWith('## ')?'h2':'p';return '<'+t+'>'+l.replace(/^#{2,3} /,'').replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')+'</'+t+'>'}).join('')}
+export function layout(title,body,s,meta){return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>${meta}<style>
+*{box-sizing:border-box}body{--accent:#146254;--bg:#eff4ed;background:var(--bg);color:#202d2c;font:16px/1.8 system-ui,sans-serif;margin:0;overflow-wrap:anywhere}body.ink{--accent:#353e9a;--bg:#eff1fc}body.clay{--accent:#983c22;--bg:#fbefe4}main{max-width:900px;margin:auto;padding:4vw 5vw 10vh}h1{font-size:clamp(32px,5vw,56px);line-height:1.25;letter-spacing:-.05em}h2{line-height:1.4}small,b,a{color:var(--accent)}small,b{letter-spacing:.08em;font-weight:700}a{text-decoration:none}a:hover{text-decoration:underline}article,section{background:#fff;border-radius:20px;padding:clamp(16px,4vw,36px);margin:18px 0}hr{margin:32px 0;border:0;border-top:1px solid #becdc6}
+input,textarea,select,button{font:inherit;padding:10px 14px;border-radius:10px;border:1px solid #cbd5cf;width:100%;margin:5px 0 14px;background:white;color:inherit}button{cursor:pointer;width:auto;background:var(--accent);color:white;border:0;margin:5px 4px 5px 0}button.alt{background:var(--bg);color:var(--accent)}button:disabled{opacity:.5}textarea{resize:vertical}nav{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}summary{cursor:pointer;font-weight:bold}pre{white-space:pre-wrap;font:inherit}#msg:not(:empty){background:#243c38;color:white;padding:12px;position:sticky;top:8px;border-radius:10px;z-index:1}label{display:block;margin-top:12px}p{white-space:pre-wrap}
+</style></head><body class="${esc(s.theme||'forest')}"><main>${body}</main></body></html>`}
+function client(){
+ const $=id=>document.getElementById(id),v=id=>$(id).value.trim()
+ let state,id,dirty=false
+ const say=x=>$('msg').textContent=x
+ async function api(path,data={}){
+ const r=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+ if(!r.ok){if(r.status===401)$('login').hidden=false;throw Error(await r.text())}
+ return r.json()
+ }
+ function click(k,fn){$(k).onclick=async()=>{say('');$(k).disabled=true;try{await fn()}catch(x){say(x.message)}finally{$(k).disabled=false}}}
+ function edit(p={}){
+ if(dirty&&!confirm('저장하지 않은 내용을 버릴까요?'))return
+ id=p.id||crypto.randomUUID()
+ for(const k of ['title','slug','desc','body'])$(k).value=p[k]||''
+ $('remove').hidden=!p.id;$('out').textContent='';$('preview').innerHTML='';dirty=false;check();$('editor').scrollIntoView()
+ }
+ function check(){
+ $('audit').textContent='SEO  /  '+[v('title')?'✓ 제목':'제목 필요',v('desc')?'✓ 설명':'설명 권장',/^## /m.test(v('body'))?'✓ 소제목':'소제목 권장',v('body').length+'자'].join('  ·  ')
+ }
+ async function load(){
+ state=await api('state')
+ $('login').hidden=true;$('settings').hidden=false;$('studio').hidden=!state.site
+ $('settings').open=!state.site
+ if(!state.site)return
+ document.body.className=state.site.theme
+ for(const k in state.site)$(k).value=state.site[k]
+ $('label').textContent=state.site.name
+ $('ai').textContent=state.ai?'OpenAI 연결 키 등록됨':'AI 사용 시 OPENAI_API_KEY 등록 필요'
+ $('posts').replaceChildren()
+ if(!state.posts.length)$('posts').textContent='첫 글을 작성해 보세요.'
+ for(const p of state.posts){let item=document.createElement('button');item.className='alt';item.textContent=(p.live?'공개 · ':'초안 · ')+p.title;item.onclick=()=>edit(p);$('posts').append(item)}
+ if(!id)id=crypto.randomUUID()
+ }
+ click('enter',async()=>{await api('login',{key:v('key')});$('key').value='';await load()})
+ click('exit',async()=>{await api('logout');dirty=false;location.reload()})
+ click('revoke',async()=>{if(confirm('이 브라우저를 포함해 모든 기기의 로그인을 끊을까요?')){await api('revoke');dirty=false;location.reload()}})
+ click('setup',async()=>{await api('site',{name:v('name'),about:v('about'),theme:v('theme')});await load();say('설정을 저장했습니다.')})
+ click('new',()=>edit())
+ $('editor').oninput=()=>{dirty=true;check()}
+ window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=true}}
+ click('view',()=>{$('preview').innerHTML=markdown(v('body'))})
+ for(const k of ['draft','publish'])click(k,async()=>{
+ const live=k==='publish'
+ if(!confirm(live?'이 글을 인터넷에 공개할까요?':'초안으로 저장할까요? 공개 중이면 비공개로 바뀝니다.'))return
+ const slug=v('slug')||v('title').toLowerCase().replace(/[^가-힣a-z0-9]+/g,'-').slice(0,70).replace(/^-+|-+$/g,'')||'post-'+id.slice(0,8)
+ await api('save',{id,title:v('title'),slug,desc:v('desc'),body:v('body'),live})
+ $('slug').value=slug;dirty=false;await load();$('remove').hidden=false;say(live?'발행했습니다.':'초안을 저장했습니다.')
+ })
+ click('remove',async()=>{if(confirm('이 글을 삭제할까요?')){await api('remove',{id});dirty=false;edit();await load()}})
+ for(const [k,task] of [['write','draft'],['seo','seo'],['plan','plan']])click(k,async()=>{
+ const input=[v('about'),v('title'),v('desc'),v('body')].join('\n').slice(0,12000)
+ if(!confirm('소개와 편집 내용 최대 12,000자를 OpenAI에 전송합니다. API 비용이 발생할 수 있습니다.'))return
+ say('AI 작업 중…');$('out').textContent=(await api('ai',{input,task})).output;say('출처와 사실관계를 직접 확인하세요.')
+ })
+ click('apply',()=>{if($('out').textContent){$('body').value+='\n'+$('out').textContent;dirty=true;check()}})
+ click('backup',async()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(await api('state'),null,2)],{type:'application/json'}));a.download='blogforge-'+Date.now()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)})
+ for(const k of ['restore','undo'])click(k,async()=>{if(confirm('현재 설정과 글 전체를 바꿉니다. 백업을 받으셨나요?')){await api(k,k==='restore'?JSON.parse(await $('file').files[0].text()):{});dirty=false;location.reload()}})
+ load().catch(e=>{if(!e.message.includes('로그인'))say(e.message)})
+}
+export const admin={js:[esc,markdown].join('\n')+'\n;('+client+')()',page:`
+<nav><b>◩ BLOGFORGE</b><a href="/" target="_blank" rel="noopener">블로그 보기 ↗</a></nav><div role="status" id="msg"></div>
+<section id="login"><small>01 / OWNER</small><h1>내 블로그 관리실</h1><label>배포할 때 등록한 ADMIN_KEY<input type="password" id="key"></label><button id="enter">관리실 열기 →</button></section>
+<details id="settings" hidden><summary>사이트 설정</summary><section><small>02 / IDENTITY</small><label>블로그 이름<input id="name" maxlength="60"></label><label>소개 · 독자 · 목표<textarea id="about" maxlength="200"></textarea></label><label>03 / 테마<select id="theme"><option value="forest">숲 · 그린</option><option value="ink">잉크 · 블루</option><option value="clay">흙 · 테라코타</option></select></label><button id="setup">설정 저장 후 시작 →</button></section></details>
+<div id="studio" hidden><h1 id="label"></h1><nav><b>내 글</b><button id="new">＋ 새 글</button></nav><div id="posts"></div>
+<section id="editor"><small>EDITOR / 글쓰기</small><label>제목 또는 주제<input id="title" maxlength="120"></label><label>글 주소<input id="slug" placeholder="비워 두면 제목에서 생성 · 한글, 영문 소문자, 숫자, -" maxlength="90"></label><label>검색 설명<input id="desc" maxlength="300"></label>
+<label>본문<textarea id="body" rows="12" placeholder="## 소제목, ### 작은 제목, **강조**" maxlength="60000"></textarea></label><p id="audit"></p>
+<details><summary>✦ AI 작업실</summary><p id="ai"></p><button id="plan">7일 전략</button><button id="write">초안 작성</button><button id="seo">SEO 진단</button><pre id="out"></pre><button id="apply" class="alt">결과를 본문 끝에 추가</button></details><hr>
+<button id="view" class="alt">미리보기</button><button id="draft" class="alt">초안 저장</button><button id="publish">공개 발행 ↗</button><button hidden class="alt" id="remove">삭제</button><div id="preview"></div></section>
+<details><summary>백업 및 복구</summary><button id="backup">JSON 다운로드</button><button id="undo" class="alt">직전 글 작업 되돌리기</button><input type="file" id="file" accept=".json"><button id="restore">파일로 전체 복원</button></details><hr><button id="exit">로그아웃</button><button id="revoke" class="alt">모든 기기에서 로그아웃</button></div>`}
